@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>360° ASCII Flower Bouquet</title>
+  <style>
+    :root {
+      --bg-0: #0d090d;
+      --bg-1: #181018;
+      --panel: rgba(24, 15, 24, 0.72);
+      --border: rgba(255, 196, 222, 0.16);
+      --text: #f7e8f0;
+      --muted: #b89aa9;
+      --accent: #ff8ec2;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 24%, #2a1527 0%, var(--bg-1) 48%, var(--bg-0) 100%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage.dragging {
+      cursor: grabbing;
+    }
+
+    #ascii {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: 0.04em;
+      white-space: pre;
+      text-rendering: geometricPrecision;
+      filter: drop-shadow(0 0 18px rgba(255, 128, 185, 0.09));
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title-card {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .title-card h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      color: #ffd7ea;
+    }
+
+    .title-card p {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255, 196, 222, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 550;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 90ms ease;
+    }
+
+    button:hover {
+      background: rgba(255, 142, 194, 0.16);
+      border-color: rgba(255, 166, 208, 0.45);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.active {
+      background: rgba(255, 142, 194, 0.26);
+      border-color: var(--accent);
+      color: #fff2f8;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <pre id="ascii" aria-label="Interactive 3D ASCII flower bouquet"></pre>
+  </div>
+
+  <div class="hud-top">
+    <div class="title-card">
+      <h1>360° ASCII Bouquet</h1>
+      <p>Drag to orbit · Scroll to zoom · Click to pulse bloom</p>
+    </div>
+    <div class="controls">
+      <button id="btnSpin" class="active" type="button">Auto-Spin</button>
+      <button id="btnBloom" type="button">Bloom: 100%</button>
+      <button id="btnWrap" class="active" type="button">Wrap: Kraft</button>
+      <button id="btnReset" type="button">Reset View</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <span><i class="legend-dot" style="background:#ff7eb6"></i>Pink Roses</span>
+    <span><i class="legend-dot" style="background:#ffd6ea"></i>Lilies</span>
+    <span><i class="legend-dot" style="background:#ff5a9e"></i>Tulips</span>
+    <span><i class="legend-dot" style="background:#56c271"></i>Foliage</span>
+    <span><i class="legend-dot" style="background:#d9a679"></i>Florist Wrap</span>
+  </div>
+
+  <script>
+    (() => {
+      const pre = document.getElementById("ascii");
+      const stage = document.getElementById("stage");
+      const btnSpin = document.getElementById("btnSpin");
+      const btnBloom = document.getElementById("btnBloom");
+      const btnWrap = document.getElementById("btnWrap");
+      const btnReset = document.getElementById("btnReset");
+
+      const RAMP = " .:-=+*#%@";
+      const WRAP_STYLES = [
+        { name: "Kraft",  base: [206, 158, 112], hi: [238, 198, 156], ribbon: [255, 112, 168] },
+        { name: "Blush",  base: [235, 168, 196], hi: [255, 214, 232], ribbon: [148, 42, 88] },
+        { name: "Sage",   base: [132, 168, 146], hi: [178, 210, 190], ribbon: [244, 214, 168] }
+      ];
+
+      let cols = 120;
+      let rows = 54;
+      let yaw = 0.35;
+      let pitch = -0.16;
+      let zoom = 1.0;
+      let autoSpin = true;
+      let bloomTarget = 1.0;
+      let bloom = 1.0;
+      let bloomPulse = 0.0;
+      let wrapIdx = 0;
+
+      let dragging = false;
+      let dragMoved = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      function measureGrid() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        // Choose font size so a balanced bouquet grid fits comfortably
+        const targetCols = Math.max(76, Math.min(168, Math.floor(w / 8.2)));
+        const fontSize = Math.max(8.5, Math.min(14.5, w / (targetCols * 0.62)));
+        pre.style.fontSize = fontSize.toFixed(2) + "px";
+
+        const probe = document.createElement("span");
+        probe.textContent = "M";
+        probe.style.font = getComputedStyle(pre).font;
+        probe.style.visibility = "hidden";
+        probe.style.position = "absolute";
+        document.body.appendChild(probe);
+        const rect = probe.getBoundingClientRect();
+        probe.remove();
+
+        const charW = Math.max(5, rect.width || fontSize * 0.6);
+        const charH = Math.max(8, (rect.height || fontSize) * 1.02);
+
+        cols = Math.max(64, Math.min(190, Math.floor((w - 16) / charW)));
+        rows = Math.max(36, Math.min(86, Math.floor((h - 16) / charH)));
+      }
+
+      // Deterministic pseudo-random helper
+      function hash(n) {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      }
+
+      // Build 3D point cloud / surface samples for the bouquet
+      function buildBouquetModel() {
+        const pts = [];
+
+        function addPt(x, y, z, nx, ny, nz, kind, seed = 0) {
+          pts.push({ x, y, z, nx, ny, nz, kind, seed });
+        }
+
+        // 1. 360° Florist Cone Wrap (open-top frustum tapering to a tied waist)
+        const wrapStepsY = 30;
+        const wrapStepsA = 76;
+        for (let iy = 0; iy <= wrapStepsY; iy++) {
+          const t = iy / wrapStepsY; // 0 = bottom point, 1 = top flared rim
+          const y = -2.35 + t * 2.55;
+          // Slight inward pinch near t=0.22 (ribbon waist), wide flare at top
+          const pinch = t < 0.28 ? 1.0 - 0.14 * Math.sin((t / 0.28) * Math.PI) : 1.0;
+          const baseR = (0.14 + Math.pow(t, 0.82) * 1.48) * pinch;
+          for (let ia = 0; ia < wrapStepsA; ia++) {
+            const a = (ia / wrapStepsA) * Math.PI * 2;
+            // Scalloped / pleated florist paper edge
+            const pleat = 1.0 + 0.055 * Math.sin(a * 7 + t * 2.4) * t;
+            const r = baseR * pleat;
+            const x = Math.cos(a) * r;
+            const z = Math.sin(a) * r;
+            // Back inner lining vs outer wrap
+            const isRibbon = Math.abs(t - 0.23) < 0.042;
+            const kind = isRibbon ? "ribbon" : "wrap";
+            // Approximate outward normal of cone
+            const slope = 0.48;
+            const nx = Math.cos(a);
+            const nz = Math.sin(a);
+            const ny = slope;
+            const len = Math.hypot(nx, ny, nz) || 1;
+            addPt(x, y, z, nx / len, ny / len, nz / len, kind, ia * 0.13 + iy);
+          }
+        }
+
+        // 3D Bow loops on front of ribbon
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 28; i++) {
+            const u = (i / 28) * Math.PI * 2;
+            const lx = side * (0.12 + 0.34 * (0.5 + 0.5 * Math.cos(u)));
+            const ly = -1.75 + 0.22 * Math.sin(u);
+            const lz = 0.46 + 0.14 * Math.sin(u * 2);
+            addPt(lx, ly, lz, side * 0.4, 0.3, 0.85, "ribbon", i);
+          }
+        }
+
+        // Flower placements: [x, topY, z, type, scale, tiltX, tiltZ, phase]
+        const flowers = [
+          // Centerpiece Pink Roses
+          [ 0.00, 1.55,  0.10, "rose", 1.15,  0.08, -0.05, 0.0],
+          [-0.68, 1.25,  0.34, "rose", 0.98, -0.22,  0.28, 1.2],
+          [ 0.72, 1.20,  0.26, "rose", 0.96, -0.18, -0.32, 2.4],
+          [-0.36, 0.98, -0.58, "rose", 0.92,  0.32,  0.18, 3.6],
+          [ 0.46, 1.04, -0.52, "rose", 0.90,  0.28, -0.24, 4.8],
+
+          // Star Lilies (radiating outward)
+          [-1.08, 1.52, -0.18, "lily", 1.05, -0.25,  0.52, 0.5],
+          [ 1.06, 1.48, -0.12, "lily", 1.05, -0.22, -0.50, 1.9],
+          [ 0.05, 1.88, -0.68, "lily", 1.00,  0.44,  0.06, 3.1],
+          [-0.12, 1.05,  0.86, "lily", 0.92, -0.56, -0.08, 4.3],
+
+          // Blooming Tulips
+          [-0.86, 1.86,  0.46, "tulip", 0.92, -0.34,  0.36, 0.8],
+          [ 0.88, 1.82,  0.42, "tulip", 0.92, -0.30, -0.38, 2.1],
+          [ 0.00, 2.14,  0.02, "tulip", 0.96,  0.04,  0.02, 3.4],
+          [-0.58, 1.54, -0.78, "tulip", 0.84,  0.38,  0.28, 4.6],
+          [ 0.62, 1.58, -0.74, "tulip", 0.84,  0.36, -0.30, 5.5]
+        ];
+
+        // Stems curving down into the wrap waist
+        for (const [fx, fy, fz, type, sc] of flowers) {
+          const stemSteps = 18;
+          for (let s = 0; s <= stemSteps; s++) {
+            const t = s / stemSteps;
+            const y = -1.75 + t * (fy - 0.12 - (-1.75));
+            const curve = Math.pow(t, 1.25);
+            const x = fx * curve + 0.04 * Math.sin(t * 5 + fx);
+            const z = fz * curve + 0.04 * Math.cos(t * 5 + fz);
+            for (let a = 0; a < 5; a++) {
+              const ang = (a / 5) * Math.PI * 2;
+              const r = 0.045 * sc;
+              addPt(
+                x + Math.cos(ang) * r,
+                y,
+                z + Math.sin(ang) * r,
+                Math.cos(ang),
+                0.1,
+                Math.sin(ang),
+                "stem",
+                s + a
+              );
+            }
+          }
+        }
+
+        // Lush Foliage / Leaves around the bouquet perimeter
+        const leafCount = 16;
+        for (let i = 0; i < leafCount; i++) {
+          const ang = (i / leafCount) * Math.PI * 2 + 0.2;
+          const baseR = 0.62 + 0.28 * (i % 2);
+          const baseY = 0.15 + 0.35 * (i % 3);
+          const len = 0.72 + 0.22 * hash(i);
+          for (let u = 0; u <= 10; u++) {
+            const f = u / 10;
+            const width = Math.sin(f * Math.PI) * 0.22;
+            for (let v = -2; v <= 2; v++) {
+              const w = (v / 2) * width;
+              const dist = baseR + f * len;
+              const y = baseY + f * 0.78 - 0.16 * f * f;
+              const px = Math.cos(ang) * dist - Math.sin(ang) * w;
+              const pz = Math.sin(ang) * dist + Math.cos(ang) * w;
+              addPt(px, y, pz, Math.cos(ang) * 0.5, 0.78, Math.sin(ang) * 0.5, "leaf", i * 17 + u);
+            }
+          }
+        }
+
+        // Flower heads (parametric petals)
+        for (let fi = 0; fi < flowers.length; fi++) {
+          const [fx, fy, fz, type, sc, tx, tz, phase] = flowers[fi];
+
+          if (type === "rose") {
+            // Spiral layered rose petals
+            const layers = 5;
+            for (let l = 0; l < layers; l++) {
+              const lt = l / (layers - 1);
+              const petals = 5 + l * 2;
+              for (let p = 0; p < petals; p++) {
+                const baseAngle = phase + l * 0.85 + (p / petals) * Math.PI * 2;
+                for (let u = 0; u <= 7; u++) {
+                  const ut = u / 7;
+                  for (let v = -3; v <= 3; v++) {
+                    const vt = v / 3;
+                    const r = (0.06 + lt * 0.34) * (0.45 + 0.65 * ut);
+                    const cupY = (1 - ut * ut) * (0.24 - lt * 0.12) + Math.abs(vt) * 0.05 * ut;
+                    const ang = baseAngle + vt * (0.42 + lt * 0.16);
+                    let lx = Math.cos(ang) * r;
+                    let lz = Math.sin(ang) * r;
+                    let ly = cupY;
+
+                    // Apply flower tilt
+                    const cy = ly * Math.cos(tx) - lz * Math.sin(tx);
+                    const cz = ly * Math.sin(tx) + lz * Math.cos(tx);
+                    const rx = lx * Math.cos(tz) - cy * Math.sin(tz);
+                    const ry = lx * Math.sin(tz) + cy * Math.cos(tz);
+
+                    const kind = l === 0 && ut < 0.45 ? "rose_core" : (lt > 0.65 ? "rose_outer" : "rose_mid");
+                    addPt(fx + rx * sc, fy + ry * sc, fz + cz * sc, rx, ry + 0.6, cz, kind, fi * 31 + l * 7 + p);
+                  }
+                }
+              }
+            }
+          } else if (type === "lily") {
+            // 6 recurved star-lily tepals + central stamens
+            const tepals = 6;
+            for (let p = 0; p < tepals; p++) {
+              const ang = phase + (p / tepals) * Math.PI * 2;
+              for (let u = 0; u <= 9; u++) {
+                const t = u / 9;
+                const w = Math.sin(t * Math.PI) * 0.17;
+                for (let v = -2; v <= 2; v++) {
+                  const wt = (v / 2) * w;
+                  const dist = 0.05 + t * 0.52;
+                  // Recurve tips slightly downward like a real lily
+                  const y = 0.16 * Math.sin(t * Math.PI * 0.72) - 0.14 * Math.pow(t, 2.4);
+                  let lx = Math.cos(ang) * dist - Math.sin(ang) * wt;
+                  let lz = Math.sin(ang) * dist + Math.cos(ang) * wt;
+                  let ly = y;
+
+                  const cy = ly * Math.cos(tx) - lz * Math.sin(tx);
+                  const cz = ly * Math.sin(tx) + lz * Math.cos(tx);
+                  const rx = lx * Math.cos(tz) - cy * Math.sin(tz);
+                  const ry = lx * Math.sin(tz) + cy * Math.cos(tz);
+
+                  const isSpot = t > 0.25 && t < 0.62 && Math.abs(v) <= 1 && (u + p) % 2 === 0;
+                  const kind = isSpot ? "lily_spot" : (t < 0.22 ? "lily_throat" : "lily");
+                  addPt(fx + rx * sc, fy + ry * sc, fz + cz * sc, rx, ry + 0.7, cz, kind, fi * 23 + p);
+                }
+              }
+            }
+            // Stamens
+            for (let s = 0; s < 6; s++) {
+              const ang = phase + (s / 6) * Math.PI * 2 + 0.26;
+              addPt(fx + Math.cos(ang) * 0.12 * sc, fy + 0.26 * sc, fz + Math.sin(ang) * 0.12 * sc, 0, 1, 0, "stamen", s);
+            }
+          } else if (type === "tulip") {
+            // Cupped 6-petal tulip chalice
+            const petals = 6;
+            for (let p = 0; p < petals; p++) {
+              const ang = phase + (p / petals) * Math.PI * 2;
+              for (let u = 0; u <= 8; u++) {
+                const t = u / 8;
+                const w = Math.sin(t * Math.PI) * 0.19;
+                for (let v = -2; v <= 2; v++) {
+                  const wt = (v / 2) * w;
+                  const r = 0.08 + Math.sin(t * Math.PI * 0.85) * 0.27;
+                  const y = t * 0.48;
+                  let lx = Math.cos(ang) * r - Math.sin(ang) * wt;
+                  let lz = Math.sin(ang) * r + Math.cos(ang) * wt;
+                  let ly = y;
+
+                  const cy = ly * Math.cos(tx) - lz * Math.sin(tx);
+                  const cz = ly * Math.sin(tx) + lz * Math.cos(tx);
+                  const rx = lx * Math.cos(tz) - cy * Math.sin(tz);
+                  const ry = lx * Math.sin(tz) + cy * Math.cos(tz);
+
+                  const kind = p % 2 === 0 ? "tulip_a" : "tulip_b";
+                  addPt(fx + rx * sc, fy + ry * sc, fz + cz * sc, rx, ry + 0.4, cz, kind, fi * 19 + p);
+                }
+              }
+            }
+          }
+        }
+
+        return pts;
+      }
+
+      const model = buildBouquetModel();
+
+      function colorFor(kind, shade, wrapStyle) {
+        let rgb;
+        switch (kind) {
+          case "rose_core":  rgb = [214, 52, 118]; break;
+          case "rose_mid":   rgb = [255, 116, 174]; break;
+          case "rose_outer": rgb = [255, 176, 212]; break;
+          case "lily_throat":rgb = [245, 236, 168]; break;
+          case "lily_spot":  rgb = [156, 46, 98]; break;
+          case "lily":       rgb = [255, 226, 240]; break;
+          case "stamen":     rgb = [255, 198, 64]; break;
+          case "tulip_a":    rgb = [248, 72, 146]; break;
+          case "tulip_b":    rgb = [255, 136, 186]; break;
+          case "leaf":       rgb = [66, 176, 102]; break;
+          case "stem":       rgb = [48, 128, 76]; break;
+          case "ribbon":     rgb = wrapStyle.ribbon; break;
+          case "wrap":
+          default: {
+            const mix = Math.min(1, Math.max(0, (shade - 0.25) * 1.3));
+            rgb = [
+              wrapStyle.base[0] + (wrapStyle.hi[0] - wrapStyle.base[0]) * mix,
+              wrapStyle.base[1] + (wrapStyle.hi[1] - wrapStyle.base[1]) * mix,
+              wrapStyle.base[2] + (wrapStyle.hi[2] - wrapStyle.base[2]) * mix
+            ];
+            break;
+          }
+        }
+        const k = 0.26 + shade * 0.92;
+        const r = Math.min(255, Math.max(0, Math.round(rgb[0] * k)));
+        const g = Math.min(255, Math.max(0, Math.round(rgb[1] * k)));
+        const b = Math.min(255, Math.max(0, Math.round(rgb[2] * k)));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function render(timeMs) {
+        const t = timeMs * 0.001;
+
+        // Smooth bloom & pulse
+        bloom += (bloomTarget - bloom) * 0.08;
+        bloomPulse *= 0.93;
+        const effectiveBloom = bloom + bloomPulse * 0.14;
+
+        if (autoSpin && !dragging) {
+          yaw += 0.011;
+        }
+
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+        // Directional light vector
+        const lx = -0.45, ly = 0.72, lz = 0.52;
+        const llen = Math.hypot(lx, ly, lz);
+        const Lx = lx / llen, Ly = ly / llen, Lz = lz / llen;
+
+        const zBuf = new Float32Array(cols * rows);
+        zBuf.fill(-1e9);
+        const chBuf = new Array(cols * rows).fill(" ");
+        const colBuf = new Array(cols * rows).fill("");
+
+        const aspect = cols / Math.max(1, rows * 1.9);
+        const fov = 4.2;
+        const scaleX = cols * 0.42 * zoom * aspect;
+        const scaleY = rows * 0.42 * zoom;
+        const cx = cols * 0.5;
+        const cyScreen = rows * 0.54;
+
+        const wrapStyle = WRAP_STYLES[wrapIdx];
+
+        for (let i = 0; i < model.length; i++) {
+          const p = model[i];
+          let x = p.x;
+          let y = p.y;
+          let z = p.z;
+
+          // Subtle breathing & bloom expansion on flowers/leaves
+          if (p.kind !== "wrap" && p.kind !== "ribbon") {
+            const breathe = 1.0 + 0.025 * Math.sin(t * 2.1 + p.seed);
+            const radial = (effectiveBloom - 0.5) * 0.42;
+            const lift = (effectiveBloom - 1.0) * 0.35;
+            x = x * (1.0 + radial) * breathe;
+            z = z * (1.0 + radial) * breathe;
+            if (y > -0.6) y += lift * Math.max(0, (y + 0.6) / 2.6);
+          }
+
+          // Rotate Y (yaw)
+          let x1 = x * cy + z * sy;
+          let z1 = -x * sy + z * cy;
+          let y1 = y;
+
+          // Rotate X (pitch)
+          let y2 = y1 * cp - z1 * sp;
+          let z2 = y1 * sp + z1 * cp;
+          let x2 = x1;
+
+          // Camera distance
+          const camZ = z2 + 5.8;
+          if (camZ <= 0.4) continue;
+          const invZ = fov / camZ;
+
+          const sx = Math.round(cx + x2 * scaleX * invZ);
+          const syPos = Math.round(cyScreen - y2 * scaleY * invZ);
+          if (sx < 0 || sx >= cols || syPos < 0 || syPos >= rows) continue;
+
+          const idx = syPos * cols + sx;
+          if (invZ <= zBuf[idx]) continue;
+          zBuf[idx] = invZ;
+
+          // Rotate normal
+          let nx1 = p.nx * cy + p.nz * sy;
+          let nz1 = -p.nx * sy + p.nz * cy;
+          let ny1 = p.ny;
+          let ny2 = ny1 * cp - nz1 * sp;
+          let nz2 = ny1 * sp + nz1 * cp;
+          let nx2 = nx1;
+
+          const nlen = Math.hypot(nx2, ny2, nz2) || 1;
+          const diff = Math.max(0, (nx2 * Lx + ny2 * Ly + nz2 * Lz) / nlen);
+          const shade = Math.min(1, 0.22 + diff * 0.85);
+
+          const rampIdx = Math.min(RAMP.length - 1, Math.floor(shade * (RAMP.length - 1)));
+          let glyph = RAMP[rampIdx];
+          if (p.kind === "ribbon") glyph = shade > 0.55 ? "=" : "-";
+          if (p.kind === "lily_spot") glyph = "*";
+          if (p.kind === "stamen") glyph = "+";
+
+          chBuf[idx] = glyph;
+          colBuf[idx] = colorFor(p.kind, shade, wrapStyle);
+        }
+
+        // Group runs of identical color to keep DOM updates fast
+        const out = [];
+        for (let r = 0; r < rows; r++) {
+          let rowStart = r * cols;
+          let curColor = "";
+          let run = "";
+          for (let c = 0; c < cols; c++) {
+            const idx = rowStart + c;
+            const ch = chBuf[idx];
+            const col = ch === " " ? "" : colBuf[idx];
+            if (col !== curColor) {
+              if (run.length > 0) {
+                out.push(curColor ? `<span style="color:${curColor}">${run}</span>` : run);
+                run = "";
+              }
+              curColor = col;
+            }
+            run += ch;
+          }
+          if (run.length > 0) {
+            out.push(curColor ? `<span style="color:${curColor}">${run}</span>` : run);
+          }
+          if (r < rows - 1) out.push("\n");
+        }
+
+        pre.innerHTML = out.join("");
+        requestAnimationFrame(render);
+      }
+
+      // Pointer drag to orbit
+      stage.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        dragMoved = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        stage.classList.add("dragging");
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.hypot(dx, dy) > 3) dragMoved = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw += dx * 0.012;
+        pitch = Math.max(-1.05, Math.min(1.05, pitch + dy * 0.009));
+      });
+
+      stage.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove("dragging");
+        if (!dragMoved) bloomPulse = 1.0;
+        if (stage.hasPointerCapture(e.pointerId)) {
+          stage.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      // Scroll to zoom
+      stage.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        zoom = Math.max(0.55, Math.min(1.85, zoom * factor));
+      }, { passive: false });
+
+      // Controls
+      btnSpin.addEventListener("click", () => {
+        autoSpin = !autoSpin;
+        btnSpin.classList.toggle("active", autoSpin);
+      });
+
+      const bloomLevels = [0.45, 0.75, 1.0, 1.25];
+      let bloomIdx = 2;
+      btnBloom.addEventListener("click", () => {
+        bloomIdx = (bloomIdx + 1) % bloomLevels.length;
+        bloomTarget = bloomLevels[bloomIdx];
+        btnBloom.textContent = `Bloom: ${Math.round(bloomTarget * 100)}%`;
+        bloomPulse = 0.65;
+      });
+
+      btnWrap.addEventListener("click", () => {
+        wrapIdx = (wrapIdx + 1) % WRAP_STYLES.length;
+        btnWrap.textContent = `Wrap: ${WRAP_STYLES[wrapIdx].name}`;
+      });
+
+      btnReset.addEventListener("click", () => {
+        yaw = 0.35;
+        pitch = -0.16;
+        zoom = 1.0;
+        bloomIdx = 2;
+        bloomTarget = 1.0;
+        btnBloom.textContent = "Bloom: 100%";
+        bloomPulse = 0.5;
+      });
+
+      window.addEventListener("resize", measureGrid);
+      measureGrid();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
